@@ -1,0 +1,822 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Visualizador SEI</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
+      height: 100vh;
+      overflow: hidden;
+      background: #f0f2f5;
+      color: #333;
+    }
+
+    /* ── Drop zone ─────────────────────────────────────────── */
+    #dropzone {
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      transition: background 0.2s;
+    }
+    #dropzone.over {
+      background: #e8f0fe;
+      outline: 3px dashed #1a73e8;
+      outline-offset: -12px;
+    }
+    #dropzone .icon-big { font-size: 3.5rem; }
+
+    /* ── SEI logo (embedded) ───────────────────────────────── */
+    .sei-logo {
+      display: inline-block;
+      background-image: url('data:image/png;base64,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');
+      background-repeat: no-repeat;
+      background-position: center;
+      background-size: contain;
+      flex-shrink: 0;
+    }
+    .sei-logo.hero { width: 165px; height: 110px; margin-bottom: 6px; }
+    .sei-logo.bar {
+      width: 56px; height: 32px;
+      background-color: #fff;
+      border-radius: 5px;
+      padding: 4px 7px;
+      background-origin: content-box;
+    }
+    #dropzone h1 { font-size: 1.4rem; color: #1a73e8; font-weight: 600; }
+    #dropzone p { color: #777; font-size: 0.9rem; }
+    #dropzone .btn {
+      padding: 10px 28px;
+      background: #1a73e8;
+      color: #fff;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 0.95rem;
+      transition: background 0.15s;
+    }
+    #dropzone .btn:hover { background: #1558b0; }
+    #dropzone .note { font-size: 0.78rem; color: #bbb; margin-top: 4px; }
+    #file-input { display: none; }
+
+    /* ── App shell ─────────────────────────────────────────── */
+    #app { display: none; flex-direction: column; height: 100vh; }
+
+    #header {
+      background: #1a73e8;
+      color: #fff;
+      padding: 8px 14px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-shrink: 0;
+      box-shadow: 0 1px 4px rgba(0,0,0,.25);
+    }
+    #header .logo { font-size: 1.3rem; }
+    #header .meta { flex: 1; min-width: 0; }
+    #header .label { font-size: 0.68rem; opacity: .7; text-transform: uppercase; letter-spacing: .5px; }
+    #header .title {
+      font-size: 0.92rem;
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    #btn-reset {
+      background: rgba(255,255,255,.18);
+      border: none;
+      color: #fff;
+      padding: 5px 12px;
+      border-radius: 5px;
+      cursor: pointer;
+      font-size: 0.8rem;
+      white-space: nowrap;
+    }
+    #btn-reset:hover { background: rgba(255,255,255,.3); }
+
+    #body { display: flex; flex: 1; overflow: hidden; }
+
+    /* ── Tree panel ─────────────────────────────────────────── */
+    #tree-panel {
+      width: 300px;
+      min-width: 160px;
+      max-width: 520px;
+      display: flex;
+      flex-direction: column;
+      background: #fff;
+      border-right: 1px solid #e0e0e0;
+      flex-shrink: 0;
+      overflow: hidden;
+    }
+    #tree-panel .panel-header {
+      padding: 8px 12px;
+      font-size: 0.72rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: .5px;
+      color: #888;
+      background: #f8f9fa;
+      border-bottom: 1px solid #eee;
+      flex-shrink: 0;
+    }
+    #tree-scroll { flex: 1; overflow-y: auto; }
+
+    /* ── Tree items ─────────────────────────────────────────── */
+    .tree-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 7px;
+      padding: 8px 10px;
+      cursor: pointer;
+      border-bottom: 1px solid #f3f3f3;
+      transition: background 0.12s;
+      user-select: none;
+    }
+    .tree-item:hover { background: #f4f8ff; }
+    .tree-item.active {
+      background: #e8f0fe;
+      border-left: 3px solid #1a73e8;
+      padding-left: 7px;
+    }
+
+    .seq {
+      background: #e8f0fe;
+      color: #1a73e8;
+      font-size: 0.65rem;
+      font-weight: 700;
+      padding: 2px 5px;
+      border-radius: 3px;
+      white-space: nowrap;
+      margin-top: 2px;
+      flex-shrink: 0;
+    }
+    .item-icon { font-size: 1rem; flex-shrink: 0; margin-top: 1px; }
+    .item-body { flex: 1; min-width: 0; }
+    .item-name {
+      font-size: 0.8rem;
+      line-height: 1.35;
+      word-break: break-word;
+    }
+    .name-row { display: flex; align-items: flex-start; gap: 5px; }
+    .name-row .item-name { flex: 1; min-width: 0; }
+    .copy-sei {
+      flex-shrink: 0;
+      width: 17px;
+      height: 17px;
+      line-height: 15px;
+      text-align: center;
+      font-size: 0.62rem;
+      font-weight: 700;
+      color: #1a73e8;
+      background: #e8f0fe;
+      border: 1px solid #c5d8f8;
+      border-radius: 4px;
+      cursor: pointer;
+      padding: 0;
+      margin-top: 1px;
+      transition: background 0.12s, color 0.12s;
+    }
+    .copy-sei:hover { background: #1a73e8; color: #fff; }
+    .copy-sei.copied { background: #2e7d32; border-color: #2e7d32; color: #fff; }
+    .ext-chip {
+      display: inline-block;
+      font-size: 0.6rem;
+      font-weight: 700;
+      padding: 1px 4px;
+      border-radius: 3px;
+      margin-top: 3px;
+      background: #eee;
+      color: #666;
+      text-transform: uppercase;
+    }
+    .ext-chip.pdf  { background: #fde8e8; color: #c62828; }
+    .ext-chip.html,.ext-chip.htm { background: #e8f5e9; color: #2e7d32; }
+    .ext-chip.zip  { background: #fff3e0; color: #e65100; }
+    .ext-chip.png,.ext-chip.jpg,.ext-chip.jpeg,.ext-chip.gif,.ext-chip.webp,.ext-chip.svg
+                   { background: #f3e5f5; color: #7b1fa2; }
+    .ext-chip.docx,.ext-chip.doc { background: #e3f2fd; color: #1565c0; }
+    .ext-chip.xlsx,.ext-chip.xls { background: #e8f5e9; color: #1b5e20; }
+
+    .chevron {
+      font-size: 0.65rem;
+      color: #bbb;
+      flex-shrink: 0;
+      margin-top: 4px;
+      transition: transform 0.2s;
+    }
+    .chevron.open { transform: rotate(90deg); }
+
+    /* ── Nested (sub-items inside ZIP) ─────────────────────── */
+    .sub-list { display: none; background: #fafafa; }
+    .sub-list.open { display: block; }
+    .sub-list .tree-item { padding-left: 20px; border-left: 2px solid #e8e8e8; }
+    .sub-list .tree-item.active { padding-left: 17px; border-left: 3px solid #1a73e8; }
+
+    /* ── Resizer ────────────────────────────────────────────── */
+    #resizer {
+      width: 5px;
+      background: #e0e0e0;
+      cursor: col-resize;
+      flex-shrink: 0;
+      transition: background 0.15s;
+    }
+    #resizer:hover, #resizer.dragging { background: #1a73e8; }
+
+    /* ── Content panel ──────────────────────────────────────── */
+    #content-panel {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    #doc-title {
+      padding: 7px 14px;
+      font-size: 0.78rem;
+      color: #555;
+      background: #fff;
+      border-bottom: 1px solid #e0e0e0;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      flex-shrink: 0;
+    }
+    #viewer {
+      flex: 1;
+      border: none;
+      background: #fff;
+      display: none;
+    }
+    #placeholder {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      color: #ccc;
+      font-size: 0.9rem;
+    }
+    #placeholder .ph-icon { font-size: 2.5rem; }
+    #no-preview {
+      flex: 1;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      color: #666;
+    }
+    #no-preview .np-icon { font-size: 2.5rem; }
+    #no-preview p { font-size: 0.85rem; }
+    #download-link {
+      padding: 8px 20px;
+      background: #1a73e8;
+      color: #fff;
+      border-radius: 6px;
+      text-decoration: none;
+      font-size: 0.85rem;
+    }
+    #download-link:hover { background: #1558b0; }
+
+    /* ── Loading spinner ────────────────────────────────────── */
+    #loading {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(255,255,255,.7);
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+      font-size: 1rem;
+      color: #1a73e8;
+      gap: 12px;
+    }
+    .spinner {
+      width: 22px; height: 22px;
+      border: 3px solid #c5d8f8;
+      border-top-color: #1a73e8;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+  </style>
+</head>
+<body>
+
+<!-- ── Drop zone ─────────────────────────────────────────────────── -->
+<div id="dropzone">
+  <span class="sei-logo hero" role="img" aria-label="SEI"></span>
+  <h1>Visualizador de Processos SEI</h1>
+  <p>Arraste o arquivo ZIP do processo aqui</p>
+  <button class="btn" onclick="document.getElementById('file-input').click()">
+    Selecionar arquivo ZIP
+  </button>
+  <input type="file" id="file-input" accept=".zip">
+  <p class="note">Processamento 100% local — nenhum dado é enviado para servidores</p>
+</div>
+
+<!-- ── App ───────────────────────────────────────────────────────── -->
+<div id="app">
+  <div id="header">
+    <span class="sei-logo bar" role="img" aria-label="SEI"></span>
+    <div class="meta">
+      <div class="label">Processo SEI</div>
+      <div class="title" id="process-title">—</div>
+    </div>
+    <button id="btn-reset" onclick="resetApp()">↩ Outro processo</button>
+  </div>
+
+  <div id="body">
+    <div id="tree-panel">
+      <div class="panel-header">Documentos</div>
+      <div id="tree-scroll">
+        <div id="tree"></div>
+      </div>
+    </div>
+
+    <div id="resizer"></div>
+
+    <div id="content-panel">
+      <div id="doc-title">Nenhum documento selecionado</div>
+      <iframe id="viewer"></iframe>
+      <div id="placeholder">
+        <div class="ph-icon">←</div>
+        <span>Selecione um documento na lista</span>
+      </div>
+      <div id="no-preview">
+        <div class="np-icon">📎</div>
+        <p id="no-preview-msg">Este formato não pode ser visualizado no navegador</p>
+        <a id="download-link" href="#" download>⬇ Baixar arquivo</a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ── Loading overlay ───────────────────────────────────────────── -->
+<div id="loading">
+  <div class="spinner"></div>
+  <span>Carregando processo...</span>
+</div>
+
+<!-- JSZip via CDN -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"
+        integrity="sha512-XMVd28F1oH/O71fzwBnV7HucLxVwtxf26XV8P4wPk26EDxuGZ91N8bsOttmnomcCD3CS5ZMRL50H0GgOHvegtg=="
+        crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+
+<script>
+'use strict';
+
+// ── Constants ────────────────────────────────────────────────────────────────
+
+const MIME = {
+  pdf:  'application/pdf',
+  html: 'text/html', htm: 'text/html',
+  png:  'image/png',
+  jpg:  'image/jpeg', jpeg: 'image/jpeg',
+  gif:  'image/gif',
+  webp: 'image/webp',
+  svg:  'image/svg+xml',
+  txt:  'text/plain',
+  mp4:  'video/mp4',
+  webm: 'video/webm',
+};
+
+const ICONS = {
+  pdf:  '📄',
+  html: '🌐', htm: '🌐',
+  png:  '🖼️', jpg: '🖼️', jpeg: '🖼️', gif: '🖼️', webp: '🖼️', svg: '🖼️',
+  zip:  '📦',
+  docx: '📝', doc: '📝',
+  xlsx: '📊', xls: '📊',
+  txt:  '📃',
+  mp4:  '🎬', webm: '🎬',
+};
+
+// ── State ────────────────────────────────────────────────────────────────────
+
+let activeBlobUrl = null;
+let activeItem = null;
+let currentSei = null;              // SEI number of the document being viewed
+const seiMap = new Map();           // "2526926" -> { filename, entry, row }
+
+// ── Utilities ────────────────────────────────────────────────────────────────
+
+function ext(filename) {
+  return (filename.split('.').pop() ?? '').toLowerCase();
+}
+
+function parseSeqAndName(filename) {
+  const m = filename.match(/^\[(\d+)\]-(.+)$/);
+  return m ? { seq: m[1], label: m[2] } : { seq: null, label: filename };
+}
+
+// SEI number = digits right after the "[nn]-" prefix
+// e.g. "[01]-2512840_Oficio..." -> "2512840"
+function parseSei(filename) {
+  const m = filename.match(/^\[\d+\]-(\d+)/);
+  return m ? m[1] : null;
+}
+
+function sortBySeq(files) {
+  return files.slice().sort((a, b) => {
+    const n = f => parseInt(f.filename.match(/^\[(\d+)\]/)?.[1] ?? '9999');
+    return n(a) - n(b);
+  });
+}
+
+function setActive(el) {
+  if (activeItem) activeItem.classList.remove('active');
+  activeItem = el;
+  el.classList.add('active');
+}
+
+function freeBlob() {
+  if (activeBlobUrl) { URL.revokeObjectURL(activeBlobUrl); activeBlobUrl = null; }
+}
+
+// ── Drop / File input ────────────────────────────────────────────────────────
+
+const dropzone = document.getElementById('dropzone');
+
+dropzone.addEventListener('dragover', e => { e.preventDefault(); dropzone.classList.add('over'); });
+dropzone.addEventListener('dragleave', () => dropzone.classList.remove('over'));
+dropzone.addEventListener('drop', e => {
+  e.preventDefault();
+  dropzone.classList.remove('over');
+  const f = e.dataTransfer.files[0];
+  if (f) loadZip(f);
+});
+
+document.getElementById('file-input').addEventListener('change', e => {
+  if (e.target.files[0]) loadZip(e.target.files[0]);
+});
+
+// ── Load ZIP ─────────────────────────────────────────────────────────────────
+
+async function loadZip(file) {
+  const loading = document.getElementById('loading');
+  loading.style.display = 'flex';
+  try {
+    const zip = await JSZip.loadAsync(file);
+
+    // Collect all file entries (ignore directory entries)
+    const files = [];
+    zip.forEach((relPath, entry) => {
+      if (!entry.dir) files.push({ relPath, entry });
+    });
+
+    // Detect whether everything lives under a single common top-level folder.
+    // SEI exports sometimes wrap files in a folder (process number), and
+    // sometimes place them directly at the ZIP root.
+    const topSegs = new Set(files.map(f => f.relPath.split('/')[0]));
+    const hasSingleRootFolder =
+      topSegs.size === 1 &&
+      files.every(f => f.relPath.includes('/'));      // all paths are "root/..."
+
+    const rootPrefix = hasSingleRootFolder ? [...topSegs][0] + '/' : '';
+    const processName = hasSingleRootFolder
+      ? [...topSegs][0]
+      : file.name.replace(/\.zip$/i, '');
+    document.getElementById('process-title').textContent = processName;
+
+    // Collect documents that are direct children of the root (no further nesting)
+    const items = [];
+    for (const { relPath, entry } of files) {
+      if (rootPrefix && !relPath.startsWith(rootPrefix)) continue;
+      const rest = relPath.slice(rootPrefix.length);
+      if (rest.includes('/')) continue;       // skip deeper-nested files
+      if (!rest) continue;
+      items.push({ filename: rest, entry });
+    }
+
+    renderTree(sortBySeq(items), document.getElementById('tree'));
+
+    // Show app
+    dropzone.style.display = 'none';
+    document.getElementById('app').style.display = 'flex';
+  } catch (err) {
+    alert('Não foi possível abrir o arquivo ZIP.\n' + err.message);
+  } finally {
+    loading.style.display = 'none';
+  }
+}
+
+// ── Render tree ──────────────────────────────────────────────────────────────
+
+function renderTree(items, container) {
+  container.innerHTML = '';
+  for (const item of items) {
+    container.appendChild(buildItem(item.filename, item.entry));
+  }
+}
+
+function buildItem(filename, entry, nested = false) {
+  const wrapper = document.createElement('div');
+  const e = ext(filename);
+  const { seq, label } = parseSeqAndName(filename);
+  const sei = parseSei(filename);
+  const isZip = e === 'zip';
+
+  const row = document.createElement('div');
+  row.className = 'tree-item';
+  row.innerHTML =
+    (seq ? `<span class="seq">${seq}</span>` : '') +
+    `<span class="item-icon">${ICONS[e] ?? '📎'}</span>` +
+    `<div class="item-body">
+       <div class="name-row">
+         <div class="item-name">${escHtml(label)}</div>
+         ${sei ? `<button class="copy-sei" type="button" title="Copiar nº SEI ${sei}">C</button>` : ''}
+       </div>
+       <span class="ext-chip ${e}">${e.toUpperCase()}</span>
+     </div>`;
+
+  if (sei) {
+    const copyBtn = row.querySelector('.copy-sei');
+    copyBtn.addEventListener('click', ev => {
+      ev.stopPropagation();        // don't open/expand the document
+      copySei(sei, copyBtn);
+    });
+    if (!isZip) seiMap.set(sei, { filename, entry, row });   // for internal cross-links
+  }
+
+  if (isZip) {
+    // Expandable ZIP node
+    const chevron = document.createElement('span');
+    chevron.className = 'chevron';
+    chevron.textContent = '▶';
+    row.appendChild(chevron);
+
+    const subList = document.createElement('div');
+    subList.className = 'sub-list';
+
+    let expanded = false;
+    let loaded = false;
+
+    row.addEventListener('click', async () => {
+      expanded = !expanded;
+      chevron.classList.toggle('open', expanded);
+      subList.classList.toggle('open', expanded);
+
+      if (expanded && !loaded) {
+        loaded = true;
+        subList.innerHTML = '<div style="padding:10px 14px;color:#aaa;font-size:0.8rem">Abrindo...</div>';
+        try {
+          const blob = await entry.async('blob');
+          const innerZip = await JSZip.loadAsync(blob);
+          const children = [];
+          innerZip.forEach((p, e2) => {
+            if (!e2.dir) children.push({ filename: p.split('/').pop() || p, entry: e2 });
+          });
+          subList.innerHTML = '';
+          for (const c of sortBySeq(children)) {
+            subList.appendChild(buildItem(c.filename, c.entry, true));
+          }
+          if (!children.length) {
+            subList.innerHTML = '<div style="padding:8px 14px;color:#aaa;font-size:0.8rem">ZIP vazio</div>';
+          }
+        } catch (err) {
+          subList.innerHTML = `<div style="padding:8px 14px;color:#c62828;font-size:0.8rem">Erro: ${escHtml(err.message)}</div>`;
+        }
+      }
+    });
+
+    wrapper.appendChild(row);
+    wrapper.appendChild(subList);
+  } else {
+    row.addEventListener('click', () => {
+      setActive(row);
+      openFile(filename, entry);
+    });
+    wrapper.appendChild(row);
+  }
+
+  return wrapper;
+}
+
+// ── Open file in viewer ───────────────────────────────────────────────────────
+
+async function openFile(filename, entry) {
+  const e = ext(filename);
+  const canPreview = e in MIME;
+
+  currentSei = parseSei(filename);
+  document.getElementById('doc-title').textContent = filename;
+  document.getElementById('viewer').style.display = 'none';
+  document.getElementById('placeholder').style.display = 'none';
+  document.getElementById('no-preview').style.display = 'none';
+  freeBlob();
+
+  if (!canPreview) {
+    const blob = await entry.async('blob');
+    const url = URL.createObjectURL(blob);
+    activeBlobUrl = url;
+    document.getElementById('no-preview-msg').textContent =
+      `Formato .${e.toUpperCase()} não tem visualização inline — use o botão abaixo`;
+    const link = document.getElementById('download-link');
+    link.href = url;
+    link.download = filename;
+    document.getElementById('no-preview').style.display = 'flex';
+    return;
+  }
+
+  let typed;
+  if (e === 'html' || e === 'htm') {
+    // Decode with the document's declared charset (SEI exports are ISO-8859-1),
+    // turn internal SEI references into clickable links, then serve as UTF-8.
+    const bytes = await entry.async('uint8array');
+    const html = linkifySeiHtml(decodeHtmlBytes(bytes), currentSei);
+    typed = new Blob([html], { type: 'text/html;charset=utf-8' });
+  } else {
+    const blob = await entry.async('blob');
+    typed = new Blob([blob], { type: MIME[e] });
+  }
+
+  const url = URL.createObjectURL(typed);
+  activeBlobUrl = url;
+
+  const viewer = document.getElementById('viewer');
+  viewer.src = url;
+  viewer.style.display = 'block';
+}
+
+// Open a document by its SEI number (triggered from in-document cross-links)
+function openSei(sei) {
+  const target = seiMap.get(String(sei));
+  if (!target) {
+    alert('O documento SEI nº ' + sei + ' não está disponível neste processo.');
+    return;
+  }
+  setActive(target.row);
+  target.row.scrollIntoView({ block: 'nearest' });
+  openFile(target.filename, target.entry);
+}
+
+// Listen for clicks coming from inside the viewer iframe
+window.addEventListener('message', ev => {
+  const d = ev.data;
+  if (d && d.type === 'sei-open' && d.sei) openSei(d.sei);
+});
+
+// ── HTML decoding + SEI cross-linking ──────────────────────────────────────────
+
+function decodeHtmlBytes(bytes) {
+  // Peek at the declared charset using a latin1 view (safe for ASCII meta tags)
+  const head = new TextDecoder('latin1').decode(bytes.subarray(0, 4096));
+  const m = head.match(/charset\s*=\s*["']?\s*([\w-]+)/i);
+  let enc = (m ? m[1] : 'utf-8').toLowerCase();
+  if (enc === 'iso-8859-1' || enc === 'latin1') enc = 'windows-1252';   // superset, supported
+  try { return new TextDecoder(enc).decode(bytes); }
+  catch (_) { return new TextDecoder('utf-8').decode(bytes); }
+}
+
+function linkifySeiHtml(htmlText, selfSei) {
+  // Only the SEI numbers that actually exist as documents in this process
+  const seis = [...seiMap.keys()].filter(s => s !== selfSei);
+  if (!seis.length) return htmlText;
+
+  const doc = new DOMParser().parseFromString(htmlText, 'text/html');
+  const re = new RegExp('(?<!\\d)(' + seis.map(escapeRegex).join('|') + ')(?!\\d)', 'g');
+
+  // Collect text nodes that contain a reference (skip links/scripts/styles)
+  const walker = doc.createTreeWalker(doc.body, NodeFilter.SHOW_TEXT);
+  const targets = [];
+  while (walker.nextNode()) {
+    const node = walker.currentNode;
+    if (!node.nodeValue || !node.parentElement) continue;
+    if (node.parentElement.closest('a, script, style')) continue;
+    re.lastIndex = 0;
+    if (re.test(node.nodeValue)) targets.push(node);
+  }
+
+  for (const node of targets) {
+    const text = node.nodeValue;
+    const frag = doc.createDocumentFragment();
+    let last = 0, mm;
+    re.lastIndex = 0;
+    while ((mm = re.exec(text)) !== null) {
+      if (mm.index > last) frag.appendChild(doc.createTextNode(text.slice(last, mm.index)));
+      const a = doc.createElement('a');
+      a.textContent = mm[1];
+      a.setAttribute('href', '#');
+      a.setAttribute('data-sei-ref', mm[1]);
+      a.setAttribute('title', 'Abrir documento SEI nº ' + mm[1]);
+      a.style.cssText = 'color:#1a73e8;text-decoration:underline;cursor:pointer;font-weight:600';
+      frag.appendChild(a);
+      last = mm.index + mm[1].length;
+    }
+    if (last < text.length) frag.appendChild(doc.createTextNode(text.slice(last)));
+    node.parentNode.replaceChild(frag, node);
+  }
+
+  // We now serve UTF-8 bytes — force the meta charset to match
+  let meta = doc.querySelector('meta[charset]');
+  if (meta) meta.setAttribute('charset', 'utf-8');
+  const metaCT = doc.querySelector('meta[http-equiv="Content-Type" i]');
+  if (metaCT) metaCT.setAttribute('content', 'text/html; charset=utf-8');
+  if (!meta && !metaCT && doc.head) {
+    meta = doc.createElement('meta');
+    meta.setAttribute('charset', 'utf-8');
+    doc.head.insertBefore(meta, doc.head.firstChild);
+  }
+
+  // Forward clicks on the links to the parent window
+  const script = doc.createElement('script');
+  script.textContent =
+    "document.addEventListener('click',function(ev){" +
+    "var a=ev.target.closest&&ev.target.closest('[data-sei-ref]');" +
+    "if(!a)return;ev.preventDefault();" +
+    "parent.postMessage({type:'sei-open',sei:a.getAttribute('data-sei-ref')},'*');" +
+    "},true);";
+  (doc.body || doc.documentElement).appendChild(script);
+
+  return '<!DOCTYPE html>\n' + doc.documentElement.outerHTML;
+}
+
+// ── Reset ────────────────────────────────────────────────────────────────────
+
+function resetApp() {
+  document.getElementById('app').style.display = 'none';
+  dropzone.style.display = 'flex';
+  document.getElementById('file-input').value = '';
+  document.getElementById('viewer').src = '';
+  document.getElementById('tree').innerHTML = '';
+  document.getElementById('placeholder').style.display = 'flex';
+  document.getElementById('no-preview').style.display = 'none';
+  document.getElementById('viewer').style.display = 'none';
+  activeItem = null;
+  currentSei = null;
+  seiMap.clear();
+  freeBlob();
+}
+
+// ── Resizer ───────────────────────────────────────────────────────────────────
+
+const resizer = document.getElementById('resizer');
+const treePanel = document.getElementById('tree-panel');
+let dragging = false;
+
+resizer.addEventListener('mousedown', e => {
+  dragging = true;
+  resizer.classList.add('dragging');
+  e.preventDefault();
+});
+document.addEventListener('mousemove', e => {
+  if (!dragging) return;
+  const bodyRect = document.getElementById('body').getBoundingClientRect();
+  const w = e.clientX - bodyRect.left;
+  if (w > 160 && w < 560) treePanel.style.width = w + 'px';
+});
+document.addEventListener('mouseup', () => {
+  dragging = false;
+  resizer.classList.remove('dragging');
+});
+
+// ── Helpers ───────────────────────────────────────────────────────────────────
+
+async function copySei(sei, btn) {
+  let ok = false;
+  try {
+    if (navigator.clipboard && window.isSecureContext) {
+      await navigator.clipboard.writeText(sei);
+      ok = true;
+    }
+  } catch (_) { /* fall through to legacy method */ }
+
+  if (!ok) {
+    // Fallback for file:// / insecure contexts
+    const ta = document.createElement('textarea');
+    ta.value = sei;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    try { ok = document.execCommand('copy'); } catch (_) { ok = false; }
+    document.body.removeChild(ta);
+  }
+
+  if (ok) {
+    const prev = btn.textContent;
+    btn.textContent = '✓';
+    btn.classList.add('copied');
+    setTimeout(() => { btn.textContent = prev; btn.classList.remove('copied'); }, 1100);
+  } else {
+    prompt('Copie o número SEI:', sei);
+  }
+}
+
+function escapeRegex(str) {
+  return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+function escHtml(str) {
+  return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+</script>
+</body>
+</html>
